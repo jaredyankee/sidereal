@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { helioLongitude, skyAt } from './positions';
 import { solveTimeForAngle } from './scrub';
-import { DAY_MS, wrap180 } from './time';
+import { DAY_MS, fromInputValue, toInputValue, wrap180 } from './time';
 import { ayanamsa, formatDegree, toSidereal } from './zodiac';
 
 const OCT_19_2026 = Date.UTC(2026, 9, 19, 13, 0, 0);
@@ -88,5 +88,23 @@ describe('scrubbing', () => {
 		const days = (t - OCT_19_2026) / DAY_MS;
 		expect(days).toBeGreaterThan(3 * 87.969 - 1);
 		expect(days).toBeLessThan(3 * 87.969 + 1);
+	});
+});
+
+describe('date entry', () => {
+	it('round-trips an instant through the input format, to the minute', () => {
+		const instant = new Date(1987, 6, 4, 9, 5).getTime();
+		expect(toInputValue(instant)).toBe('1987-07-04T09:05');
+		expect(fromInputValue('1987-07-04T09:05')).toBe(instant);
+	});
+
+	it('pads early years to four digits', () => {
+		expect(toInputValue(new Date(1066, 9, 14, 0, 0).getTime())).toBe('1066-10-14T00:00');
+	});
+
+	it('rejects anything that is not a full date and time', () => {
+		expect(fromInputValue('')).toBeNull();
+		expect(fromInputValue('2026-12-22')).toBeNull();
+		expect(fromInputValue('not a date')).toBeNull();
 	});
 });
