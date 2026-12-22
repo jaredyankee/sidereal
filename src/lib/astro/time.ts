@@ -10,6 +10,27 @@ export function clampTime(ms: number): number {
 	return Math.min(MAX_TIME, Math.max(MIN_TIME, ms));
 }
 
+/** The same window in the "YYYY-MM-DDTHH:MM" form a datetime-local input uses for min and max. */
+export const MIN_INPUT_VALUE = '1000-01-01T00:00';
+export const MAX_INPUT_VALUE = '2999-12-31T23:59';
+
+/** Format an instant for a datetime-local input, in the viewer's own time zone.
+ *  The input wants exactly "YYYY-MM-DDTHH:MM", so every part is zero-padded. */
+export function toInputValue(ms: number): string {
+	const date = new Date(ms);
+	const pad = (value: number, width = 2) => String(value).padStart(width, '0');
+	const day = `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+	return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Read a datetime-local input's value back into an instant, or null if it isn't a full
+ *  date and time. A date-time string with no time zone is read as the viewer's local time. */
+export function fromInputValue(value: string): number | null {
+	if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+	const ms = new Date(value).getTime();
+	return Number.isNaN(ms) ? null : ms;
+}
+
 /** Julian centuries since J2000.0 (UT, close enough for ayanamsa and mean node). */
 export function centuriesSinceJ2000(ms: number): number {
 	return (ms - J2000_MS) / DAY_MS / 36_525;

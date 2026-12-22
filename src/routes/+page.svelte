@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { skyAt, type SkyBody } from '#lib/astro/positions.ts';
-	import { MAX_TIME, MIN_TIME, clampTime } from '#lib/astro/time.ts';
+	import {
+		MAX_INPUT_VALUE,
+		MAX_TIME,
+		MIN_INPUT_VALUE,
+		MIN_TIME,
+		clampTime,
+		fromInputValue,
+		toInputValue
+	} from '#lib/astro/time.ts';
 	import { AYANAMSAS, formatDegree, type AyanamsaKind } from '#lib/astro/zodiac.ts';
 	import Orrery from '#lib/orrery/Orrery.svelte';
 	import Readouts from '#lib/sky/Readouts.svelte';
@@ -20,6 +28,9 @@
 	let scrubbing = $state(false);
 	let ayanamsaKind = $state<AyanamsaKind>('lahiri');
 	let active = $state<SkyBody | null>('Sun');
+	// What the "Go to a date" field holds. It starts at now and is only read when the form is
+	// submitted, so it doesn't jump around while the clock runs.
+	let dateInput = $state(toInputValue(Date.now()));
 
 	const sky = $derived(skyAt(time, ayanamsaKind));
 	const date = $derived(new Date(time));
@@ -57,6 +68,15 @@
 		time = Date.now();
 		speed = 1;
 		playing = true;
+	}
+
+	// Jump to the entered date and pause there, so the sky holds still for reading.
+	function goToDate(event: SubmitEvent) {
+		event.preventDefault();
+		const enteredTime = fromInputValue(dateInput);
+		if (enteredTime === null) return;
+		time = clampTime(enteredTime);
+		playing = false;
 	}
 </script>
 
@@ -108,6 +128,22 @@
 					{timeLine} · {AYANAMSAS[ayanamsaKind].label} ayanamsa {formatDegree(sky.ayanamsa)}
 				</div>
 			</div>
+
+			<form class="go-to-date" onsubmit={goToDate}>
+				<label class="eyebrow" for="date-input">Go to a date</label>
+				<div class="row">
+					<input
+						id="date-input"
+						type="datetime-local"
+						bind:value={dateInput}
+						min={MIN_INPUT_VALUE}
+						max={MAX_INPUT_VALUE}
+						required
+					/>
+					<button type="submit" class="pill">Go</button>
+				</div>
+				<p class="hint">Your local time. Years 1000 to 2999.</p>
+			</form>
 
 			<div class="controls">
 				<div class="eyebrow" id="pace">Pace of time</div>
@@ -265,7 +301,8 @@
 		font-style: italic;
 	}
 	.pill:focus-visible,
-	select:focus-visible {
+	select:focus-visible,
+	input:focus-visible {
 		outline: 2px solid var(--vermilion);
 		outline-offset: 2px;
 	}
@@ -274,7 +311,19 @@
 		align-items: center;
 		gap: 12px;
 	}
-	select {
+	.go-to-date {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.hint {
+		margin: 0;
+		font-size: 15px;
+		font-style: italic;
+		color: var(--muted);
+	}
+	select,
+	input {
 		min-height: 44px;
 		padding: 0 10px;
 		border: 1px solid var(--ink);
